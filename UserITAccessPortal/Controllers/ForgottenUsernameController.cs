@@ -31,7 +31,7 @@ namespace VigoBAS_Start.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult GetUsername(ForgottenUsernameModel model)
         {
-            if (ReadConfigVal("UseCaptchaForgottenUserName").AsBool() == true)
+            if (ReadConfigVal("UseCaptchaForgottenUserName").AsBool())
             {
                 if (!this.IsCaptchaValid("Captcha is not valid"))
                 {

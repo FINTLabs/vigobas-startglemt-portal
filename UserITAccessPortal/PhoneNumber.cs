@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
-using System.Web;
 
 namespace VigoBAS_Start
 {
@@ -20,9 +19,9 @@ namespace VigoBAS_Start
             "90", "91", "92", "93", "94", "95"
         };
 
-        public string CountryCode { get; set; }
-        
-        public string LocalNumber { get; set; }
+        private string CountryCode { get; set; }
+
+        private string LocalNumber { get; set; }
 
         public static PhoneNumber Parse(string number)
         {
@@ -30,14 +29,13 @@ namespace VigoBAS_Start
             if (number.Length == 0)
                 throw new FormatException("Telefonnummeret inneholder ingen sifre.");
 
-            int localNumberStartIndex = 0;
-
             if (number.StartsWith("+") || number.StartsWith("00"))
             {
                 number = number.TrimStart('0', '+');
                 if (number.Length == 0)
                     throw new FormatException("Telefonnummeret mangler landskode.");
 
+                int localNumberStartIndex;
                 if (number[0] == '1' || number[0] == '7')
                     localNumberStartIndex = 1;
                 else if (TwoDigitCountryCodes.Any(cc => number.StartsWith(cc)))
@@ -65,12 +63,12 @@ namespace VigoBAS_Start
 
         public bool Equals(PhoneNumber other)
         {
-            var cc1 = CountryCode ?? DefaultCountryCode;
-            var cc2 = other.CountryCode ?? DefaultCountryCode;
+            if (other is null)
+                return false;
 
-            return other != null &&
-                   cc1 == cc2 &&
-                   LocalNumber == other.LocalNumber;
+            var countryCode = CountryCode ?? DefaultCountryCode;
+            var otherCountryCode = other.CountryCode ?? DefaultCountryCode;
+            return countryCode == otherCountryCode && LocalNumber == other.LocalNumber;
         }
 
         public override int GetHashCode()

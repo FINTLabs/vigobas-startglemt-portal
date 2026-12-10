@@ -1,5 +1,4 @@
-﻿using System.Linq;
-using VigoBAS_Start.IDMServices.Profiles;
+﻿using VigoBAS_Start.IDMServices.Profiles;
 
 namespace VigoBAS_Start.DataAccess
 {

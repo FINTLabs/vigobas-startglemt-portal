@@ -17,7 +17,7 @@ namespace VigoBAS_Start
             bundles.Add(new Bundle("~/bundles/bootstrap").Include(
                       "~/Scripts/bootstrap.bundle.js"));
 
-            bundles.Add(new StyleBundle("~/Content/css").Include(
+            bundles.Add(new StyleBundle("~/Content/SCSS/bundle").Include(
                       "~/Content/bootstrap.css",
                       "~/Content/SCSS/style.css"
             ));
