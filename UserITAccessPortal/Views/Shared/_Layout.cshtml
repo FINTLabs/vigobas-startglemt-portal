@@ -11,7 +11,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@ViewBag.Title</title>
 
-    @Styles.Render("~/Content/css")
+    @Styles.Render("~/Content/SCSS/bundle")
     @Scripts.Render("~/bundles/jquery")
     @Scripts.Render("~/bundles/bootstrap")
 </head>
@@ -20,14 +20,14 @@
 <header class="header">
     <div class="container-fluid">
         <div class="row">
-            <div class="col-lg-4 col-md-4 col-sm-5 col-xs-8">
+            <div class="col-lg-4 col-md-4 col-sm-5 col-8">
                 <div class="logo">
                     <a class="logo__link" href="@Url.Content("~/")">
                         <img class="logo__image" src="@Url.Content(logo)" alt="Forsiden" />
                     </a>
                 </div>
             </div>
-            <div class="col-lg-8 col-md-8 col-sm-7 col-xs-4">
+            <div class="col-lg-8 col-md-8 col-sm-7 col-4">
                 <button class="navigation__icon"></button>
                 <nav class="navigation">
                     <a class="navigation__link" href="@Url.Action("Index", "ActivateUser")">Aktiver brukerkonto</a>

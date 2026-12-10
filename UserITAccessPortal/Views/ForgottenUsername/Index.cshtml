@@ -1,5 +1,4 @@
-﻿@using CaptchaMvc.Models;
-@using CaptchaMvc.HtmlHelpers;
+﻿@using CaptchaMvc.HtmlHelpers;
 @model VigoBAS_Start.Models.ForgottenUsernameModel
 
 @{
@@ -9,9 +8,9 @@
 <section class="page">
 
     <div class="row">
-        <div class="col-lg-offset-4 col-md-offset-3 col-lg-4 col-md-6">
+        <div class="mx-auto col-lg-4 col-md-6">
             <div class="form">
-                <h1>Glemt brukernavn?</h1>
+                <h1 class="text-center">Glemt brukernavn?</h1>
 
                 <p>
                     Skriv inn mobilnummeret ditt så får du tilsendt brukernavnet ditt
@@ -41,17 +40,19 @@
                     }
                     <br />
                     <br />
-                    if (System.Web.Configuration.WebConfigurationManager.AppSettings["UseCaptchaForgottenUserName"].AsBool() == true)
+                    if (System.Web.Configuration.WebConfigurationManager.AppSettings["UseCaptchaForgottenUserName"].AsBool())
                     {
                         @Html.Captcha("Lag ny kode", "Skriv inn koden over", 5)
                         <br /> <p> @ViewBag.ErrorMessage </p>
                     }
                     <div class="row">
-                        <div class="col-lg-offset-6 col-md-offset-6 col-sm-offset-6 col-xs-offset-6 col-lg-6 col-md-6 col-sm-6 col-xs-6">
+                        <div class="mx-auto col-lg-6 col-md-6 col-sm-6 col-6">
                             <input type="submit" value="Send" name="" />
                         </div>
                     </div>
                 }
+
+                @Html.Partial("_CancelForm")
             </div>
         </div>
     </div>

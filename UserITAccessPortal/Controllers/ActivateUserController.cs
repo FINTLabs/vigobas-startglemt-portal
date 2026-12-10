@@ -49,7 +49,7 @@ namespace VigoBAS_Start.Controllers
 
         private void ReadStepConfig()
         {
-            foreach (var userType in new String[] { "student", "employee" })
+            foreach (var userType in new[] { "student", "employee" })
             {
                 if (SkipStep(ReadConfigVal("ShowAcceptImageUse"), userType)) AllSteps[userType].RemoveAll(step => step.ID == nameof(AcceptImageUse));
                 if (SkipStep(ReadConfigVal("ShowAcceptRegulation"), userType)) AllSteps[userType].RemoveAll(step => step.ID == nameof(AcceptRegulation));
@@ -70,7 +70,7 @@ namespace VigoBAS_Start.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult ValidateUserAndCode(ActivateUserModel model)
         {
-            if (ReadConfigVal("UseCaptchaActivateUser").AsBool() == true)
+            if (ReadConfigVal("UseCaptchaActivateUser").AsBool())
             {
                 if (!this.IsCaptchaValid("Captcha is not valid"))
                 {
@@ -101,7 +101,7 @@ namespace VigoBAS_Start.Controllers
                 try
                 {
                     var userData = _profilesRepository.GetProfile(model.Username);
-                    model.UserType = userData.UserType.ToLower();
+                    model.UserType = userData.UserType.ToLowerInvariant();
                     Session["steps"] = AllSteps[model.UserType];
                     Session["activationUserType"] = model.UserType;
                 }
@@ -384,10 +384,7 @@ namespace VigoBAS_Start.Controllers
 
         private bool SkipStep(string configVal, string userType)
         {
-            if (configVal.ToLower() == "all" || configVal.ToLower() == userType?.ToLower())
-                return false;
-            else
-                return true;
+            return configVal.ToLowerInvariant() != "all" && !string.Equals(configVal, userType, StringComparison.OrdinalIgnoreCase);
         }
 
         private string ReadConfigVal(string key)
