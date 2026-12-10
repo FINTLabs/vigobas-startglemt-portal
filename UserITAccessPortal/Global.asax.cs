@@ -29,7 +29,8 @@ namespace VigoBAS_Start
                 return;
             }
 
-            Response.Headers["Referrer-Policy"] = "no-referrer";
+            // CaptchaMvc requires a referrer when the browser requests its image.
+            Response.Headers["Referrer-Policy"] = "same-origin";
             Response.Headers["X-Content-Type-Options"] = "nosniff";
             if (Request.IsSecureConnection)
                 Response.Headers["Strict-Transport-Security"] = "max-age=31536000";
