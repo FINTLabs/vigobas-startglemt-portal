@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using VigoBAS_Start.Attributes;
 using VigoBAS_Start.Configuration;
@@ -9,6 +9,7 @@ namespace VigoBAS_Start.Models
     {
         [Required(ErrorMessage = "Skriv inn brukernavn")]
         [Display(Name = "Brukernavn")]
+        [StringLength(256)]
         public string Username
         {
             get
@@ -24,6 +25,7 @@ namespace VigoBAS_Start.Models
 
         [Display(Name = "Telefonnummer")]
         [DataType(DataType.PhoneNumber)]
+        [StringLength(256)]
         public string PhoneNumber { get; set; }
 
         [Display(Name = "Fødselsnummer")]
@@ -34,6 +36,7 @@ namespace VigoBAS_Start.Models
         [Required(ErrorMessage = "Angi aktiveringskode")]
         [DataType(DataType.Password)]
         [Display(Name = "Aktiveringskode")]
+        [StringLength(256)]
         public string Code { get; set; }
 
         [Range(typeof(bool), "true", "true", ErrorMessage = "IT-reglementet må godtas for å kunne bli aktivert.")]
@@ -60,6 +63,7 @@ namespace VigoBAS_Start.Models
         [DataType(DataType.Password)]
         [Display(Name = "Bekreft passord")]
         [Compare("NewPassword", ErrorMessage = "Passord samsvarer ikke.")]
+        [StringLength(256)]
         public string ConfirmPassword { get; set; }
 
         public List<string> PasswordRules => PasswordConfigurationHelper.GetPasswordRules();

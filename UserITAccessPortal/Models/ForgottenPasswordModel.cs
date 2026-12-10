@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using VigoBAS_Start.Attributes;
@@ -10,6 +10,7 @@ namespace VigoBAS_Start.Models
     {
         [Required(ErrorMessage = "Skriv inn brukernavn")]
         [Display(Name = "Brukernavn")]
+        [StringLength(256)]
         public string Username
         {
             get
@@ -31,11 +32,13 @@ namespace VigoBAS_Start.Models
         [Required(ErrorMessage = "Skriv inn telefonnummer")]
         [Phone(ErrorMessage = "Skriv inn et gyldig telefonnummer")]
         [Display(Name = "Telefonnummer")]
+        [StringLength(256)]
         public string PhoneNumber { get; set; }
 
         [Required(ErrorMessage = "Angi engangskode")]
         [DataType(DataType.Password)]
         [Display(Name = "Engangskode")]
+        [StringLength(256)]
         public string Code { get; set; }
 
         [Required(ErrorMessage = "Angi passord")]
@@ -48,6 +51,7 @@ namespace VigoBAS_Start.Models
         [DataType(DataType.Password)]
         [Display(Name = "Bekreft passord")]
         [Compare("NewPassword", ErrorMessage = "Passord samsvarer ikke.")]
+        [StringLength(256)]
         public string ConfirmPassword { get; set; }
 
         public bool IsCellPhoneMissing { get; set; } = false;

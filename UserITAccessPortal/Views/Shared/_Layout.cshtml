@@ -1,4 +1,10 @@
 ﻿<!DOCTYPE html>
+@{
+    const string customLogo = "~/Content/images/company-logo.png";
+    var logo = System.Web.Hosting.HostingEnvironment.VirtualPathProvider.FileExists(customLogo)
+        ? customLogo
+        : "~/Content/images/company-logo.svg";
+}
 <html>
 <head>
     <meta charset="utf-8" />
@@ -16,8 +22,8 @@
         <div class="row">
             <div class="col-lg-4 col-md-4 col-sm-5 col-xs-8">
                 <div class="logo">
-                    <a class="logo__link" href="/">
-                        <div class="logo__image logo__image--county"></div>
+                    <a class="logo__link" href="@Url.Content("~/")">
+                        <img class="logo__image" src="@Url.Content(logo)" alt="Forsiden" />
                     </a>
                 </div>
             </div>

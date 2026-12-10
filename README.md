@@ -1,9 +1,45 @@
-﻿# vigobas-startglemt-portal
+# vigobas-startglemt-portal
 
 
 ## Description
 Portal for activation of user accounts with forgot-password feature.
 
+## Kjør lokalt på Windows
+
+Du trenger .NET Framework 4.8.1, IIS Express 10, nyere `nuget.exe` og enten MSBuild fra Visual Studio med webverktøy eller en .NET SDK. Skriptet kan også bruke SDK-en som følger med Rider. Det gjenoppretter pakkene og bygger en egen kopi i `.local` med demo-IDM. Demoen er tilgjengelig på [localhost:64357](http://localhost:64357) mens skriptet kjører. Avslutt med Ctrl+C.
+
+```powershell
+./tools/Start-LocalPortal.ps1
+```
+
+Ved behov tar skriptet imot `-NuGetPath`, `-IisExpressPath`, `-DotNetPath` og `-Port`.
+
+| Felt | Demoverdi |
+| --- | --- |
+| Brukernavn | `demo` |
+| Telefonnummer | `99999999` |
+| Fødselsnummer | `00000000000` |
+| Aktiveringskode | `123456` |
+| Engangskode etter forespørsel om passordbytte | `654321` |
+| Eksempel på gyldig passord | `DemoPassord-26` |
+
+Demoen simulerer SMS, samtykke og passordbytte i en Debug-versjon. Skriptet fjerner WCF-endepunktene i den lokale konfigurasjonen og slår av CAPTCHA for demoen. Release-bygget kan ikke aktivere demoen.
+
+## Kjør tester
+
+```powershell
+./tools/Start-LocalPortal.ps1 -Test
+```
+
+Dette kjører tester for flytautorisasjon, utløp, engangsbruk og forsøksgrenser, og starter deretter IIS Express for HTTP-tester av de tre brukerflytene. GitHub Actions kjører det samme oppsettet og sjekker NuGet-pakkene før Release publiseres.
+
+## Før produksjonssetting
+
+Ved oppgradering av en eksisterende IIS-installasjon, følg [oppgraderingsveiledningen](doc.md#oppgradering-av-en-eksisterende-installasjon) for lokal logo, `Web.config` og tilbakeføring.
+
+- Verifiser HTTPS helt fram til IIS, at produksjonscookies får `Secure`, og at WCF-forbindelsene autentiserer tjenesten og beskytter trafikken. Kontroller aktivering, SMS og passordbytte med testkontoer mot et eget IDM-/AD-testmiljø.
+- Bekreft at IDM håndhever utløp og engangsbruk for kodene. Portalens forsøksgrenser deles mellom sesjoner i én IIS-prosess og nullstilles når prosessen starter på nytt. For flere arbeidere eller instanser må dere håndheve grensene sentralt i IDM, i gatewayen eller med et delt lager.
+- Kontroller at IIS-identiteten har skrivetilgang til det konfigurerte NLog-målet, og at driftsvarsling følger den nye loggen. Oppdater plasseringen i `UserITAccessPortal/NLog.config` ved behov.
 
 ## Change log
 Version | Description

@@ -1,9 +1,7 @@
-﻿using System;
+using System;
 using System.ComponentModel.DataAnnotations;
 using System.Configuration;
-using System.ServiceModel.Configuration;
 using System.Text.RegularExpressions;
-using Vigo.Bas.ManagementAgent.Log;
 using VigoBAS_Start.Configuration;
 
 namespace VigoBAS_Start.Attributes
@@ -11,45 +9,35 @@ namespace VigoBAS_Start.Attributes
     [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field)]
     public sealed class PasswordValidationAttribute : ValidationAttribute
     {
-        //private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
+        private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
 
         protected override ValidationResult IsValid(object value, ValidationContext context)
         {
-            if (value == null)
-            {
+            if (!(value is string password) || string.IsNullOrWhiteSpace(password))
                 return new ValidationResult("Angi passord");
-            }
+
+            if (password.Length > 256)
+                return new ValidationResult("Passordet kan ikke ha mer enn 256 tegn.");
+
             try
             {
-                var password = value.ToString();
-                var validationRules = ConfigurationManager.GetSection("passwordValidation") as PasswordValidationSection;
+                var rules = ConfigurationManager.GetSection("passwordValidation") as PasswordValidationSection;
+                if (rules?.Instances == null || rules.Instances.Count == 0)
+                    return new ValidationResult("Passordreglene er utilgjengelige.");
 
-                if (validationRules == null)
+                foreach (PasswordValidationInstanceElement rule in rules.Instances)
                 {
-                    return ValidationResult.Success;
+                    if (!Regex.IsMatch(password, rule.Regex, RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100)))
+                        return new ValidationResult(string.IsNullOrEmpty(rule.ErrorMessage) ? "Passordet oppfyller ikke kravene." : rule.ErrorMessage);
                 }
-                var errorMessage = "Passord matcher ikke passordregel.";
-                foreach (PasswordValidationInstanceElement rule in validationRules.Instances)
-                {
-                    var regex = new Regex(rule.Regex);
-                    if (!regex.IsMatch(password))
-                    {
-                        if (!string.IsNullOrEmpty(rule.ErrorMessage))
-                        {
-                            errorMessage = rule.ErrorMessage;
-                        }
-                        return new ValidationResult(errorMessage);
-                    }
-                }
-            }
-            catch (Exception e)
-            {
-                //Logger.Error(e);
-                Logger.Log.Error(e.Message);
+
                 return ValidationResult.Success;
             }
-            return ValidationResult.Success;
+            catch (Exception exception) when (exception is ArgumentException || exception is ConfigurationErrorsException || exception is RegexMatchTimeoutException)
+            {
+                Logger.Error("Kunne ikke evaluere passordreglene.");
+                return new ValidationResult("Passordreglene er utilgjengelige.");
+            }
         }
     }
 }
-

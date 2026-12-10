@@ -7,6 +7,16 @@ namespace VigoBAS_Start.DataAccess
     {
         public ActivationCodesResponse SetAndSendActivationCode(string username)
         {
+#if DEBUG
+            if (LocalDemo.Enabled)
+            {
+                if (!LocalDemo.IsDemoAccount(username))
+                    return new ActivationCodesResponse();
+
+                LocalDemo.IssueRecoveryCode();
+                return new ActivationCodesResponse { Success = true };
+            }
+#endif
             ActivationCodesResponse response;
             using (var client = new ActivationCodesClient())
             {
@@ -23,6 +33,10 @@ namespace VigoBAS_Start.DataAccess
 
         public ActivationCodesResponse ValidateActivationCodeStart(string username, string activationCode)
         {
+#if DEBUG
+            if (LocalDemo.Enabled)
+                return new ActivationCodesResponse { Success = LocalDemo.IsDemoAccount(username) && activationCode == "123456" };
+#endif
             using (var client = new ActivationCodesClient())
             {
                 var user = client.GetUserByUsername(username);
@@ -74,6 +88,10 @@ namespace VigoBAS_Start.DataAccess
 
         public bool ValidateActivationCodeForgotten(string username, string activationCode)
         {
+#if DEBUG
+            if (LocalDemo.Enabled)
+                return LocalDemo.ValidateRecoveryCode(username, activationCode);
+#endif
             using (var client = new ActivationCodesClient())
             {
                 return client.ValidateActivationCode(username, activationCode, ActivationCodesActivationCodeType.Glemt);
@@ -82,6 +100,10 @@ namespace VigoBAS_Start.DataAccess
 
         public void SetActiveDirectoryPassword(string username, string password, ActivationCodesActivationCodeType activationType)
         {
+#if DEBUG
+            if (LocalDemo.Enabled)
+                return;
+#endif
             using (var client = new ActivationCodesClient())
             {
                 client.SetActiveDirectoryPassword(username, password, activationType);
@@ -90,6 +112,10 @@ namespace VigoBAS_Start.DataAccess
 
         public void SendUsernameBySms(string phoneNumber)
         {
+#if DEBUG
+            if (LocalDemo.Enabled)
+                return;
+#endif
             using (var client = new ActivationCodesClient())
             {
                 client.GetUsername(phoneNumber);
@@ -98,6 +124,10 @@ namespace VigoBAS_Start.DataAccess
 
         public Profile GetProfileByPhoneNumber(string phoneNumber)
         {
+#if DEBUG
+            if (LocalDemo.Enabled)
+                return phoneNumber == LocalDemo.Telephone ? new Profile { Username = LocalDemo.Username } : null;
+#endif
             using (var client = new ActivationCodesClient())
             {
                 return client.GetUserByPhonenumber(phoneNumber);
