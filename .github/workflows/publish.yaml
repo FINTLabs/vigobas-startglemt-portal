@@ -2,66 +2,33 @@ name: Build and publish release
 
 on:
   push:
-    tags:
-      - "*"
-  
+    tags: ['*']
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
-    name: build and upload artifacts
-    runs-on: windows-latest
-
-    steps:
-      - uses: actions/checkout@v2
-
-      - name: Setup MSBuild
-        uses: microsoft/setup-msbuild@v1
-        
-      - name: Setup NuGet
-        uses: NuGet/setup-nuget@v1.0.5
-        
-      - name: Navigate to Workspace
-        run: |
-          cd $GITHUB_WORKSPACE
-          pwd 
-      
-      - name: Restore NuGet packages
-        run: nuget restore VigoBAS-Start.sln
-
-      - name: Get tag
-        id: get_tag
-        run: echo ::set-output name=ID::${GITHUB_REF/refs\/tags\//}
-        shell: bash
-
-      - name: Build Solution
-        run: |
-          msbuild VigoBAS-Start.sln /p:Configuration="Release" /p:DeployOnBuild=true /p:PublishProfile=Publish
-
-      - name: Pack release
-        run: |
-          pwd
-          cd UserITAccessPortal/bin/release
-          pwd
-          7z a -tzip vigobas-start-${{steps.get_tag.outputs.ID}}.zip *.* -r
-          cp *.zip ../../..
-          
-      - name: Upload a Build Artifact
-        uses: actions/upload-artifact@v2.3.1
-        with:
-          name: vigobas-startglemt-portal
-          path: vigobas-start-${{steps.get_tag.outputs.ID}}.zip
+    if: github.ref_type == 'tag'
+    uses: ./.github/workflows/build_artifacts.yaml
 
   publish:
     needs: build
-    name: publish artifacts to github release
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - name: Download artifact
-        uses: actions/download-artifact@v2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: vigobas-startglemt-portal
-      - name: Release
-        uses: softprops/action-gh-release@v1
+          path: portal
+
+      - name: Zip published files
+        working-directory: portal
+        run: zip -qr "../vigobas-start-${GITHUB_REF_NAME}.zip" .
+
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
-          files: vigobas-start*.zip
+          files: vigobas-start-*.zip
+          fail_on_unmatched_files: true

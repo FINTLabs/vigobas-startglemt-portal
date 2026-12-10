@@ -260,3 +260,5 @@ __pycache__/
 # Cake - Uncomment if you are using it
 # tools/**
 # !tools/packages.config
+# Local portal demo and tooling
+/.local/

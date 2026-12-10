@@ -16,7 +16,23 @@ namespace VigoBAS_Start
             RouteConfig.RegisterRoutes(RouteTable.Routes);
             BundleConfig.RegisterBundles(BundleTable.Bundles);
             AntiForgeryConfig.UniqueClaimTypeIdentifier = ClaimTypes.NameIdentifier;
+            AntiForgeryConfig.RequireSsl = !LocalDemo.Enabled;
             JsonConvert.DefaultSettings = () => new JsonSerializerSettings { MaxDepth = 128 };
+        }
+
+        protected void Application_BeginRequest()
+        {
+            if (LocalDemo.Enabled && !Request.IsLocal)
+            {
+                Response.StatusCode = 403;
+                Context.ApplicationInstance.CompleteRequest();
+                return;
+            }
+
+            Response.Headers["Referrer-Policy"] = "no-referrer";
+            Response.Headers["X-Content-Type-Options"] = "nosniff";
+            if (Request.IsSecureConnection)
+                Response.Headers["Strict-Transport-Security"] = "max-age=31536000";
         }
     }
 }

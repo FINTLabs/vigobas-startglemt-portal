@@ -1,37 +1,62 @@
-name: build
+name: Build and test
+
 on:
   push:
-    branches: [ main]
+    branches: [main]
   pull_request:
-    branches: [ main]
-
+    branches: [main]
   workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
 
 jobs:
-  build_and_publish:
-    runs-on: windows-2019
+  build:
+    runs-on: windows-2025
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@main
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
 
-      - name: Setup MSBuild path
-        uses: microsoft/setup-msbuild@v1
-        
-      - name: Setup NuGet 
-        uses: NuGet/setup-nuget@v1.0.5
+      - uses: microsoft/setup-msbuild@6fb02220983dee41ce7ae257b6f8f9bf5ed4ce # v2
+      - uses: NuGet/setup-nuget@d105a947828025cd7a980103c35ba2bfae586d0f # v2
+        with:
+          nuget-version: '8.0.1'
 
-      - name: Navigate to Workspace
-        run: cd $GITHUB_WORKSPACE
+      - name: Restore and audit
+        shell: pwsh
+        run: |
+          $audit = nuget restore UserITAccessPortal/packages.config -PackagesDirectory packages -ConfigFile NuGet.Config -NonInteractive 2>&1
+          $audit | Write-Output
+          if ($LASTEXITCODE -or ($audit -match 'NU190[0-5]|\b(?:low|moderate|high|critical) severity\b')) {
+            throw 'NuGet restore or vulnerability audit failed.'
+          }
 
-      - name: Restore NuGet packages
-        run: nuget restore VigoBAS-Start.sln
-        
-      - name: Build and publish
-        run: msbuild VigoBAS-Start.sln /p:Configuration="Release" /p:DeployOnBuild=true /p:PublishProfile=Publish
+      - name: Run local portal smoke tests
+        shell: pwsh
+        run: |
+          $iis = "${env:ProgramFiles}\IIS Express\iisexpress.exe"
+          if (!(Test-Path -LiteralPath $iis)) {
+            $installer = Join-Path $env:RUNNER_TEMP 'iisexpress.msi'
+            $directory = Join-Path $env:RUNNER_TEMP 'iisexpress'
+            $uri = 'https://download.microsoft.com/download/C/E/8/CE8D18F5-D4C0-45B5-B531-ADECD637A1AA/iisexpress_amd64_en-US.msi'
+            Invoke-WebRequest -Uri $uri -OutFile $installer
+            if ((Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash -ne '18304FE8A65E397C65FE77C6E73B0ACB1556E8ED7EC9C94678DD42FA7AC1671F') {
+              throw 'Unexpected IIS Express installer hash.'
+            }
+            $install = Start-Process msiexec.exe -ArgumentList @('/a', ('"' + $installer + '"'), ('TARGETDIR="' + $directory + '"'), '/qn') -WindowStyle Hidden -PassThru -Wait
+            if ($install.ExitCode) { throw "IIS Express extraction failed with exit code $($install.ExitCode)." }
+            $iis = Join-Path $directory 'IIS Express\iisexpress.exe'
+          }
+          ./tools/Start-LocalPortal.ps1 -IisExpressPath $iis -Test
 
-      - name: Upload a Build Artifact
-        uses: actions/upload-artifact@v2.3.1
+      - name: Build and publish Release
+        run: msbuild VigoBAS-Start.sln /p:Configuration=Release /p:DeployOnBuild=true /p:PublishProfile=Publish
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: vigobas-startglemt-portal
-          path: UserITAccessPortal\bin\Release\
+          path: UserITAccessPortal/bin/Release/
+          if-no-files-found: error

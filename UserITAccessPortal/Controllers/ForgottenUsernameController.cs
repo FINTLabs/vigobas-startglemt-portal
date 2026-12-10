@@ -1,17 +1,18 @@
-﻿using CaptchaMvc.HtmlHelpers;
+using CaptchaMvc.HtmlHelpers;
 using System;
+using System.Linq;
 using System.Web.Mvc;
+using System.Web.UI;
 using System.Web.WebPages;
-using Vigo.Bas.ManagementAgent.Log;
 using VigoBAS_Start.DataAccess;
-using VigoBAS_Start.IDMServices.ActivationCodes;
 using VigoBAS_Start.Models;
 
 namespace VigoBAS_Start.Controllers
 {
+    [OutputCache(NoStore = true, Location = OutputCacheLocation.None, Duration = 0)]
     public class ForgottenUsernameController : Controller
     {
-        //private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
+        private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
         private readonly ActivationCodesRepository _repository;
         private readonly ProfilesRepository _profileRepository;
 
@@ -39,46 +40,40 @@ namespace VigoBAS_Start.Controllers
                 }
             }
 
-            if (!ModelState.IsValidField("PhoneNumber") || (model.ShowPersonalNumberField && !ModelState.IsValidField("PersonalNumber")))
+            if (string.IsNullOrWhiteSpace(model.PhoneNumber) || !ModelState.IsValidField("PhoneNumber") ||
+                (model.ShowPersonalNumberField && !ModelState.IsValidField("PersonalNumber")))
             {
                 return View("Index", model);
             }
             try
             {
-                if (model.ShowPersonalNumberField)
+                var digits = new string(model.PhoneNumber.Where(char.IsDigit).ToArray());
+                if (AccountAttemptLimit.Shared.TryTake("username-send", digits, Request.UserHostAddress, 3, 30, DateTime.UtcNow))
                 {
-                    var username = _repository.GetProfileByPhoneNumber(model.PhoneNumber).Username;
-                    var profile = _profileRepository.GetProfile(username);
-
-                    if (profile.SocialSecurityNumber != model.PersonalNumber)
+                    if (!model.ShowPersonalNumberField || MatchesPersonalNumber(model))
                     {
-                        ModelState.AddModelError("", "Fødselsnummeret du oppga stemmer ikke overens med det som ligger lagret på ditt telefonnummer");
-                        return View("Index", model);
+                        _repository.SendUsernameBySms(model.PhoneNumber);
                     }
                 }
-                _repository.SendUsernameBySms(model.PhoneNumber);
-                Session["model"] = model;
-                return RedirectToAction("Finished");
             }
-            catch (Exception e)
+            catch (Exception)
             {
-                //Logger.Error(e.Message);
-                Logger.Log.Error(e.Message);
-                ModelState.AddModelError("", "Kunne ikke finne brukernavn med det telefonnummeret.");
+                Logger.Warn("IDM svarte ikke som forventet ved forespørsel om brukernavn.");
             }
-            return View("Index", model);
+            return RedirectToAction(nameof(Finished));
         }
 
-        // GET
+        private bool MatchesPersonalNumber(ForgottenUsernameModel model)
+        {
+            var username = _repository.GetProfileByPhoneNumber(model.PhoneNumber)?.Username;
+            return !string.IsNullOrWhiteSpace(username) && !string.IsNullOrWhiteSpace(model.PersonalNumber) &&
+                _profileRepository.GetProfile(username)?.SocialSecurityNumber == model.PersonalNumber;
+        }
+
+        [HttpGet]
         public ActionResult Finished()
         {
-            var model = (ForgottenUsernameModel)Session["model"];
-            if (model == null)
-            {
-                return RedirectToAction("Index");
-            }
-            Session.Abandon();
-            return View("Finished");
+            return View();
         }
         private string ReadConfigVal(string key)
         {

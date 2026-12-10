@@ -1,18 +1,14 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Security.Claims;
-using System.Text.RegularExpressions;
 using System.Web;
 using System.Web.Mvc;
 using System.Web.UI;
-using Microsoft.AspNet.Identity;
 using Microsoft.Owin.Security;
-using Vigo.Bas.ManagementAgent.Log;
 using VigoBAS_Start.DataAccess;
 using VigoBAS_Start.IDMServices.ActivationCodes;
 using VigoBAS_Start.Models;
 using CaptchaMvc.HtmlHelpers;
-using System.Reflection;
 using System.Web.WebPages;
 
 namespace VigoBAS_Start.Controllers
@@ -20,6 +16,8 @@ namespace VigoBAS_Start.Controllers
     [OutputCache(NoStore = true, Location = OutputCacheLocation.None, Duration = 0)]
     public class ActivateUserController : Controller
     {
+        private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
+        private AccountFlow Flow => Session[AccountFlow.SessionKey] as AccountFlow;
         private readonly ActivationCodesRepository _activationCodesRepository;
         private Dictionary<string, List<ProgresStep>> AllSteps = new Dictionary<string, List<ProgresStep>>()
         {
@@ -81,17 +79,23 @@ namespace VigoBAS_Start.Controllers
                 }
             }
 
-            if (!ModelState.IsValidField("Username") || !ModelState.IsValidField("Code"))
+            if (string.IsNullOrWhiteSpace(model.Username) || string.IsNullOrWhiteSpace(model.Code) || !ModelState.IsValidField("Username") || !ModelState.IsValidField("Code"))
             {
                 return View("Index", model);
             }
             try
             {
+                ClearAuthorization();
+                if (!AccountAttemptLimit.Shared.TryTake("activate", model.Username, Request.UserHostAddress, 5, 60, DateTime.UtcNow))
+                {
+                    ModelState.AddModelError("", "For mange forsøk. Prøv igjen senere.");
+                    return View("Index", model);
+                }
                 var result = _activationCodesRepository.ValidateActivationCodeStart(model.Username, model.Code);
 
                 if (!result.Success)
                 {
-                    ModelState.AddModelError(result.PropertyName, result.ErrorMessage);
+                    ModelState.AddModelError("", "Brukernavnet eller aktiveringskoden kunne ikke godkjennes.");
                     return View("Index", model);
                 }
                 try
@@ -99,21 +103,25 @@ namespace VigoBAS_Start.Controllers
                     var userData = _profilesRepository.GetProfile(model.Username);
                     model.UserType = userData.UserType.ToLower();
                     Session["steps"] = AllSteps[model.UserType];
+                    Session["activationUserType"] = model.UserType;
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
-                    Logger.Log.Error(ex.Message);
+                    Logger.Warn("IDM svarte ikke som forventet under kontoaktivering.");
                     ModelState.AddModelError("", "Problemer med å hente ut brukerdata");
                     return View("Index", model);
                 }
 
+                var flow = new AccountFlow(model.Username, AccountFlow.Activation, nameof(ValidateUserAndCode), DateTime.UtcNow);
+                Session[AccountFlow.SessionKey] = flow;
                 var ident =
                     new ClaimsIdentity(
                         new[]
                         {
                             new Claim(ClaimTypes.NameIdentifier, model.Username),
-                            new Claim(ClaimTypes.Name, model.Username)
-                        }, DefaultAuthenticationTypes.ApplicationCookie);
+                            new Claim(ClaimTypes.Name, model.Username),
+                            new Claim(AccountFlow.ClaimType, flow.Id)
+                        }, Startup.ApplicationCookie);
 
                 HttpContext.GetOwinContext()
                     .Authentication.SignIn(
@@ -121,15 +129,13 @@ namespace VigoBAS_Start.Controllers
                         {
                             IsPersistent = false
                         }, ident);
-
-                Session["model"] = model;
                 var nextStep = NextStep();
 
                 return RedirectToAction(nextStep);
             }
-            catch (Exception e)
+            catch (Exception)
             {
-                Logger.Log.Error(e.Message);
+                Logger.Warn("IDM svarte ikke som forventet under kontoaktivering.");
                 ModelState.AddModelError("", "Kunne ikke aktivere bruker.");
                 return View("Index", model);
             }
@@ -141,35 +147,39 @@ namespace VigoBAS_Start.Controllers
             var nextIndex = allSteps.FindIndex(step => step.Current) + 1;
             allSteps[nextIndex - 1].Current = false;
             allSteps[nextIndex].Current = true;
-            return allSteps[nextIndex].ID;
+            Flow.MoveTo(allSteps[nextIndex].ID);
+            return Flow.Step;
         }
 
         // GET
         [Authorize]
         public ActionResult AcceptRegulation()
         {
-            var model = (ActivateUserModel)Session["model"];
-                    var userData = _profilesRepository.GetProfile(model.Username);
-                    model.UserType = userData.UserType.ToLower();
-            if (string.IsNullOrWhiteSpace(model.UserType))
-                model.UserType = "student";
+            if (!CanAct(nameof(AcceptRegulation)))
+                return LogoutAndReturnToIndex();
 
-            ViewBag.ITRegulationUrl = $"/Static/it-regulations-{model.UserType}.pdf";
-
-            return model == null ? LogoutAndReturnToIndex() : View("AcceptRegulation", model);
+            SetRegulationUrl();
+            return View(new ActivateUserModel());
         }
 
-
+        private void SetRegulationUrl()
+        {
+            var userType = (string)Session["activationUserType"];
+            ViewBag.ITRegulationUrl = Url.Content("~/Static/it-regulations-" + userType + ".pdf");
+        }
         [HttpPost]
         [Authorize]
         [ValidateAntiForgeryToken]
         public ActionResult AcceptRegulation(ActivateUserModel model)
         {
-            if (!ModelState.IsValidField("AcceptedRegulation"))
+            if (!CanAct(nameof(AcceptRegulation)))
+                return LogoutAndReturnToIndex();
+
+            if (!model.AcceptedRegulation || !ModelState.IsValidField("AcceptedRegulation"))
             {
+                SetRegulationUrl();
                 return View("AcceptRegulation", model);
             }
-            Session["model"] = model;
 
             return RedirectToAction(NextStep());
         }
@@ -178,8 +188,7 @@ namespace VigoBAS_Start.Controllers
         [Authorize]
         public ActionResult AcceptImageUse()
         {
-            var model = (ActivateUserModel)Session["model"];
-            return model == null ? LogoutAndReturnToIndex() : View("AcceptImageUse", model);
+            return CanAct(nameof(AcceptImageUse)) ? View(new ActivateUserModel()) : LogoutAndReturnToIndex();
         }
 
         [HttpPost]
@@ -187,15 +196,17 @@ namespace VigoBAS_Start.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult AcceptImageUse(ActivateUserModel model)
         {
+            if (!CanAct(nameof(AcceptImageUse)))
+                return LogoutAndReturnToIndex();
+
             try
             {
-                _profilesRepository.SetProfilePictureFlags(User.Identity.GetUserName(), model.CanUseExternal, model.CanUseInternal);
-                Session["model"] = model;
+                _profilesRepository.SetProfilePictureFlags(Flow.Username, model.CanUseExternal, model.CanUseInternal);
                 return RedirectToAction(NextStep());
             }
-            catch (Exception e)
+            catch (Exception)
             {
-                Logger.Log.Error(e.Message);
+                Logger.Warn("IDM svarte ikke som forventet under kontoaktivering.");
                 ModelState.AddModelError("", "Kunne ikke lagre bildeinnstillinger.");
             }
             return View("AcceptImageUse", model);
@@ -205,8 +216,7 @@ namespace VigoBAS_Start.Controllers
         [Authorize]
         public ActionResult CreatePassword()
         {
-            var model = (ActivateUserModel)Session["model"];
-            return model == null ? LogoutAndReturnToIndex() : View("CreatePassword", model);
+            return CanAct(nameof(CreatePassword)) ? View(new ActivateUserModel()) : LogoutAndReturnToIndex();
         }
 
 
@@ -215,23 +225,29 @@ namespace VigoBAS_Start.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult CreatePassword(ActivateUserModel model)
         {
-            if (!ModelState.IsValidField("NewPassword") || !ModelState.IsValidField("ConfirmPassword"))
+            if (!CanAct(nameof(CreatePassword)))
+                return LogoutAndReturnToIndex();
+
+            if (string.IsNullOrWhiteSpace(model.NewPassword) || model.NewPassword != model.ConfirmPassword ||
+                !ModelState.IsValidField("NewPassword") || !ModelState.IsValidField("ConfirmPassword"))
             {
-                return View("CreatePassword", model);
+                return View("CreatePassword", new ActivateUserModel());
             }
+            var flow = Flow;
+            flow.Consume();
+            ClearAuthorization();
             try
             {
-                _activationCodesRepository.SetActiveDirectoryPassword(User.Identity.GetUserName(), model.NewPassword, ActivationCodesActivationCodeType.Start);
-                Session["model"] = model;
-                return RedirectToAction("Finished");
+                _activationCodesRepository.SetActiveDirectoryPassword(flow.Username, model.NewPassword, ActivationCodesActivationCodeType.Start);
+                TempData[nameof(ActivateUserController)] = true;
+                return RedirectToAction(nameof(Finished));
             }
-            catch (Exception e)
+            catch (Exception)
             {
-                //Logger.Error(e.Message);
-                Logger.Log.Error(e.Message);
-                ModelState.AddModelError("", "Kunne ikke sette nytt passord for bruker.");
+                Logger.Warn("IDM svarte ikke som forventet ved aktivering.");
+                ModelState.AddModelError("", "Kunne ikke bekrefte passordbyttet. Start på nytt.");
+                return View("Index", new ActivateUserModel());
             }
-            return View("CreatePassword", model);
         }
 
         [HttpPost]
@@ -239,16 +255,21 @@ namespace VigoBAS_Start.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult VerifyPhoneNumber(ActivateUserModel model)
         {
-            if (!ModelState.IsValidField("PhoneNumber"))
+            if (!CanAct(nameof(VerifyPhoneNumber)))
+                return LogoutAndReturnToIndex();
+
+            if (string.IsNullOrWhiteSpace(model.PhoneNumber) || !ModelState.IsValidField("PhoneNumber"))
             {
                 return View("VerifyPhoneNumber", model);
             }
             try
             {
-                var profile = _profilesRepository.GetProfile(model.Username);
+                if (!CanVerifyProfile("activation-phone"))
+                    return View("VerifyPhoneNumber", model);
+
+                var profile = _profilesRepository.GetProfile(Flow.Username);
                 if (PhoneNumbersAreEqual(model.PhoneNumber, profile.PrivatePhone) || PhoneNumbersAreEqual(model.PhoneNumber, profile.WorkMobile))
                 {
-                    Session["model"] = model;
 
                     return RedirectToAction(NextStep());
                 }
@@ -257,10 +278,9 @@ namespace VigoBAS_Start.Controllers
                     ModelState.AddModelError("", "Telefonnummeret du oppga stemmer ikke med det vi har registrert.");
                 }
             }
-            catch (Exception e)
+            catch (Exception)
             {
-                //Logger.Error(e.Message);
-                Logger.Log.Error(e.Message);
+                Logger.Warn("IDM svarte ikke som forventet under kontoaktivering.");
                 ModelState.AddModelError("", "Kunne ikke verifisere telefonnummer");
             }
             return View("VerifyPhoneNumber", model);
@@ -280,16 +300,21 @@ namespace VigoBAS_Start.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult VerifyPersonalNumber(ActivateUserModel model)
         {
-            if (!ModelState.IsValidField("PersonalNumber"))
+            if (!CanAct(nameof(VerifyPersonalNumber)))
+                return LogoutAndReturnToIndex();
+
+            if (string.IsNullOrWhiteSpace(model.PersonalNumber) || !ModelState.IsValidField("PersonalNumber"))
             {
                 return View("VerifyPersonalNumber", model);
             }
             try
             {
-                var profile = _profilesRepository.GetProfile(model.Username);
-                if (model.PersonalNumber == profile.SocialSecurityNumber)
+                if (!CanVerifyProfile("activation-personal-number"))
+                    return View("VerifyPersonalNumber", model);
+
+                var profile = _profilesRepository.GetProfile(Flow.Username);
+                if (!string.IsNullOrEmpty(model.PersonalNumber) && model.PersonalNumber == profile.SocialSecurityNumber)
                 {
-                    Session["model"] = model;
 
                     return RedirectToAction(NextStep());
                 }
@@ -298,10 +323,9 @@ namespace VigoBAS_Start.Controllers
                     ModelState.AddModelError("", "Fødselsnummeret du oppga stemmer ikke med det vi har lagret");
                 }
             }
-            catch (Exception e)
+            catch (Exception)
             {
-                //Logger.Error(e.Message);
-                Logger.Log.Error(e.Message);
+                Logger.Warn("IDM svarte ikke som forventet under kontoaktivering.");
                 ModelState.AddModelError("", "Kunne ikke verifisere fødselsnummer");
             }
             return View("VerifyPersonalNumber", model);
@@ -311,38 +335,51 @@ namespace VigoBAS_Start.Controllers
         [Authorize]
         public ActionResult VerifyPersonalNumber()
         {
-            var model = (ActivateUserModel)Session["model"];
-            return model == null ? LogoutAndReturnToIndex() : View("VerifyPersonalNumber", model);
+            return CanAct(nameof(VerifyPersonalNumber)) ? View(new ActivateUserModel()) : LogoutAndReturnToIndex();
         }
 
         // GET
         [Authorize]
         public ActionResult VerifyPhoneNumber()
         {
-            var model = (ActivateUserModel)Session["model"];
-            return model == null ? LogoutAndReturnToIndex() : View("VerifyPhoneNumber", model);
+            return CanAct(nameof(VerifyPhoneNumber)) ? View(new ActivateUserModel()) : LogoutAndReturnToIndex();
         }
 
 
-        // GET
-        [Authorize]
+        [HttpGet]
         public ActionResult Finished()
         {
-            var model = (ActivateUserModel)Session["model"];
-            if (model == null)
-            {
-                return LogoutAndReturnToIndex();
-            }
-            HttpContext.GetOwinContext().Authentication.SignOut();
-            Session.Abandon();
-            return View("Finished");
+            return TempData[nameof(ActivateUserController)] is true ? (ActionResult)View() : RedirectToAction(nameof(Index));
+        }
+
+        private bool CanAct(string step)
+        {
+            var identity = User.Identity as ClaimsIdentity;
+            return Flow?.CanAct(AccountFlow.Activation, step, identity?.Name,
+                identity?.FindFirst(AccountFlow.ClaimType)?.Value, DateTime.UtcNow) == true;
+        }
+
+        private bool CanVerifyProfile(string operation)
+        {
+            if (AccountAttemptLimit.Shared.TryTake(operation, Flow.Username, Request.UserHostAddress, 5, 60, DateTime.UtcNow))
+                return true;
+
+            ModelState.AddModelError("", "For mange forsøk. Prøv igjen senere.");
+            return false;
+        }
+
+        private void ClearAuthorization()
+        {
+            Session.Remove(AccountFlow.SessionKey);
+            Session.Remove("steps");
+            Session.Remove("activationUserType");
+            HttpContext.GetOwinContext().Authentication.SignOut(Startup.ApplicationCookie);
         }
 
         private ActionResult LogoutAndReturnToIndex()
         {
-            HttpContext.GetOwinContext().Authentication.SignOut();
-            Session.Abandon();
-            return RedirectToAction("Index");
+            ClearAuthorization();
+            return RedirectToAction(nameof(Index));
         }
 
         private bool SkipStep(string configVal, string userType)

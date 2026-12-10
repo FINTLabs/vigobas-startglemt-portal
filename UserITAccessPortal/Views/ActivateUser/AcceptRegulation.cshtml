@@ -1,4 +1,4 @@
-﻿@model VigoBAS_Start.Models.ActivateUserModel
+@model VigoBAS_Start.Models.ActivateUserModel
 
 @{
     ViewBag.Title = "AcceptRegulation";
@@ -26,7 +26,6 @@
                 @using (Html.BeginForm("AcceptRegulation", "ActivateUser"))
                 {
                     @Html.AntiForgeryToken()
-                    @Html.HiddenFor(m => m.Username)
                     @Html.HiddenFor(m => m.Code)
                     @Html.ValidationSummary(true, "", new { Class = "form__validation-summary" })
 

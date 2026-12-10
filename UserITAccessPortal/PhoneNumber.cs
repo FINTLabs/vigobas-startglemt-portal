@@ -27,12 +27,16 @@ namespace VigoBAS_Start
         public static PhoneNumber Parse(string number)
         {
             number = Regex.Replace(number, @"[^\+\d]", "");
+            if (number.Length == 0)
+                throw new FormatException("Telefonnummeret inneholder ingen sifre.");
 
             int localNumberStartIndex = 0;
 
             if (number.StartsWith("+") || number.StartsWith("00"))
             {
                 number = number.TrimStart('0', '+');
+                if (number.Length == 0)
+                    throw new FormatException("Telefonnummeret mangler landskode.");
 
                 if (number[0] == '1' || number[0] == '7')
                     localNumberStartIndex = 1;
@@ -40,6 +44,9 @@ namespace VigoBAS_Start
                     localNumberStartIndex = 2;
                 else
                     localNumberStartIndex = 3;
+
+                if (number.Length <= localNumberStartIndex)
+                    throw new FormatException("Telefonnummeret mangler et nummer etter landskoden.");
 
                 return new PhoneNumber
                 {

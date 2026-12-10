@@ -243,23 +243,16 @@ em {
   font-family: "Roboto Mono", Consolas, monospace; }
 
 .logo__image {
-  background-image: url(https://placehold.it/300x80);
-  background-position: center center;
-  background-repeat: no-repeat;
-  background-size: cover;
-  border: 2px solid transparent;
+  display: block;
+  object-fit: contain;
+  object-position: left center;
   height: 100px;
-  margin: 0;
-  line-height: 100px;
   max-width: 100%;
   width: 300px; }
   @media screen and (max-width: 992px) {
     .logo__image {
       height: 59px;
       width: 220px; } }
-
-.logo__image--county {
-  background-image: url("../Content/images/company-logo.png"); }
 
 .content {
   padding: 25px;
