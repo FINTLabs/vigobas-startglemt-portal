@@ -312,6 +312,7 @@
     </None>
     <Compile Include="Attributes\PasswordValidationAttribute.cs" />
     <Content Include="Scripts\bootstrap.bundle.js" />
+    <Content Include="Scripts\password-reveal.js" />
     <Content Include="Scripts\bootstrap.bundle.min.js" />
     <Content Include="Scripts\bootstrap.esm.js" />
     <Content Include="Scripts\bootstrap.esm.min.js" />
@@ -364,6 +365,7 @@
     <Content Include="Views\Shared\Error.cshtml" />
     <Content Include="Views\Shared\_Layout.cshtml" />
     <Content Include="Views\Shared\_CancelForm.cshtml" />
+    <Content Include="Views\Shared\_PasswordReveal.cshtml" />
     <Content Include="Views\Home\Index.cshtml" />
     <Content Include="Views\ActivateUser\Index.cshtml" />
     <Content Include="Views\ForgottenPassword\Index.cshtml" />

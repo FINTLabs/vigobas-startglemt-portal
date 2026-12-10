@@ -50,6 +50,37 @@ input[type=submit] {
 input[type=submit]:hover {
   background: #513f35; }
 
+.form .btn-secondary {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: #0b8797;
+  --bs-btn-border-color: #0b8797;
+  --bs-btn-hover-bg: #085d67;
+  --bs-btn-hover-border-color: var(--bs-btn-hover-bg);
+  --bs-btn-active-bg: var(--bs-btn-hover-bg);
+  --bs-btn-active-border-color: var(--bs-btn-hover-border-color); }
+
+.password-reveal {
+  min-height: 2.75rem;
+  min-width: 2.75rem; }
+
+input[autocomplete="new-password"]::-ms-reveal {
+  display: none; }
+
+.password-reveal__icon {
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  display: inline-grid;
+  height: 0.7rem;
+  place-items: center;
+  vertical-align: middle;
+  width: 1.1rem; }
+  .password-reveal__icon::before {
+    background-color: currentColor;
+    border-radius: 50%;
+    content: "";
+    height: 0.3rem;
+    width: 0.3rem; }
+
 input[type=checkbox] {
   border: 2px solid #7a1668;
   height: 20px;
@@ -89,14 +120,19 @@ input[type=checkbox]:after {
     visibility: visible;
 }*/
 .checkbox-label {
-  display: table;
+  align-items: flex-start;
+  cursor: pointer;
+  display: flex;
+  gap: 10px;
+  line-height: 1.5;
   width: 100%; }
-  .checkbox-label > span {
-    display: table-cell;
-    vertical-align: middle; }
 
 .checkbox-label__input {
-  width: 25px; }
+  flex: none; }
+  .checkbox-label__input input[type=checkbox] {
+    display: block;
+    margin: 0;
+    padding: 0; }
 
 .checkbox-label__text {
   letter-spacing: 0; }

@@ -4,6 +4,13 @@
     var logo = System.Web.Hosting.HostingEnvironment.VirtualPathProvider.FileExists(customLogo)
         ? customLogo
         : "~/Content/images/company-logo.svg";
+    var currentController = ViewContext.RouteData.Values["controller"] as string;
+    var navigation = new[]
+    {
+        new { Controller = "ActivateUser", Text = "Aktiver brukerkonto", Icon = "user" },
+        new { Controller = "ForgottenPassword", Text = "Glemt passord", Icon = "key" },
+        new { Controller = "ForgottenUsername", Text = "Glemt brukernavn", Icon = "info" }
+    };
 }
 <html>
 <head>
@@ -30,9 +37,11 @@
             <div class="col-lg-8 col-md-8 col-sm-7 col-4">
                 <button class="navigation__icon"></button>
                 <nav class="navigation">
-                    <a class="navigation__link" href="@Url.Action("Index", "ActivateUser")">Aktiver brukerkonto</a>
-                    <a class="navigation__link" href="@Url.Action("Index", "ForgottenPassword")">Glemt passord</a>
-                    <a class="navigation__link" href="@Url.Action("Index", "ForgottenUsername")">Glemt brukernavn</a>
+                    @foreach (var item in navigation)
+                    {
+                        var current = string.Equals(currentController, item.Controller, StringComparison.OrdinalIgnoreCase) ? "location" : null;
+                        <a class="navigation__link" aria-current="@current" href="@Url.Action("Index", item.Controller)">@item.Text</a>
+                    }
                 </nav>
             </div>
         </div>
@@ -40,9 +49,11 @@
 </header>
     
     <nav class="mobile-menu">
-        <a class="mobile-menu__link mobile-menu__link--user" href="@Url.Action("Index", "ActivateUser")">Aktiver brukerkonto</a>
-        <a class="mobile-menu__link mobile-menu__link--key" href="@Url.Action("Index", "ForgottenPassword")">Glemt passord</a>
-        <a class="mobile-menu__link mobile-menu__link--info" href="@Url.Action("Index", "ForgottenUsername")">Glemt brukernavn</a>        
+        @foreach (var item in navigation)
+        {
+            var current = string.Equals(currentController, item.Controller, StringComparison.OrdinalIgnoreCase) ? "location" : null;
+            <a class="mobile-menu__link mobile-menu__link--@(item.Icon)" aria-current="@current" href="@Url.Action("Index", item.Controller)">@item.Text</a>
+        }
     </nav>
 
 <section class="content">
@@ -63,17 +74,6 @@
     @RenderSection("scripts", required: false)
 
     <script>
-        var path = window.location.pathname;
-        
-        $('.navigation__link').each(function () {
-            var hrefAttribute = $(this).attr('href');
-
-            if (path.indexOf(hrefAttribute) !== -1) {
-                $(this).addClass("navigation__link--selected");
-                $(this).siblings().removeClass("navigation__link--selected");
-            }
-        });
-
         $('.navigation__icon').click(function() {
             $('.mobile-menu').slideToggle();
         });
