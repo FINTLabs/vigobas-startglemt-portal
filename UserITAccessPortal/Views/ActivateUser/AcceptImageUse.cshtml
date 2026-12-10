@@ -3,6 +3,7 @@
 @{
     ViewBag.Title = "AcceptImageUse";
     Layout = "~/Views/Shared/_Layout.cshtml";
+    var formToken = Html.AntiForgeryToken();
 
     var orgName = @System.Web.Configuration.WebConfigurationManager.AppSettings["OrgName"];
 }
@@ -24,7 +25,7 @@
 
                 @using (Html.BeginForm("AcceptImageUse", "ActivateUser"))
                 {
-                    @Html.AntiForgeryToken()
+                    @formToken
                     @Html.HiddenFor(m => m.Code)
                     @Html.ValidationSummary(true, "", new { Class = "form__validation-summary" })
 
@@ -70,14 +71,12 @@
                         </div>
                     </div>
 
-                    <div class="row">
-                        <div class="mx-auto col-lg-4 col-md-4 col-sm-6 col-6">
-                            <input type="submit" value="Gå videre" name="" />
-                        </div>
+                    <div class="mt-3 text-center">
+                        <button type="submit" class="btn btn-secondary">Gå videre</button>
                     </div>
                 }
 
-                @Html.Partial("_CancelForm")
+                @Html.Partial("_CancelForm", formToken)
 
             </div>
         </div>
