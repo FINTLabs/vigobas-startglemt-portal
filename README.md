@@ -23,7 +23,11 @@ Ved behov tar skriptet imot `-NuGetPath`, `-IisExpressPath`, `-DotNetPath` og `-
 | Engangskode etter forespørsel om passordbytte | `654321` |
 | Eksempel på gyldig passord | `DemoPassord-26` |
 
-Demoen simulerer SMS, samtykke og passordbytte i en Debug-versjon. Skriptet fjerner WCF-endepunktene i den lokale konfigurasjonen og slår av CAPTCHA for demoen. Release-bygget kan ikke aktivere demoen.
+Demoen simulerer SMS, samtykke og passordbytte i en Debug-versjon. Skriptet fjerner WCF-endepunktene i den lokale konfigurasjonen. Release-bygget kan ikke aktivere demoen.
+
+CAPTCHA er av som standard i demoen. Bruk `./tools/Start-LocalPortal.ps1 -EnableCaptcha` for å vise den på startskjemaene for aktivering, glemt passord og glemt brukernavn. Skriv inn tegnene i bildet. Demokodene i tabellen brukes fortsatt på sine egne steg.
+
+I en IIS-installasjon styres CAPTCHA per flyt med `UseCaptchaActivateUser`, `UseCaptchaForgottenPassword` og `UseCaptchaForgottenUserName` i `appSettings` i den aktive `Web.config`. Alle tre står til `true` i den medfølgende konfigurasjonen.
 
 ## Kjør tester
 
