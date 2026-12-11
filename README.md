@@ -39,6 +39,14 @@ Dette kjører tester for flytautorisasjon, utløp, engangsbruk og forsøksgrense
 
 ## Før produksjonssetting
 
+Lag en lokal Release-pakke for IIS fra prosjektmappen:
+
+```powershell
+./tools/Start-LocalPortal.ps1 -Publish
+```
+
+Kommandoen skriver ut stien til en publiseringsmappe og en ZIP-fil under `.local`. Den bruker `Web.config` fra prosjektet som mal. Bruk oppgraderingsveiledningen nedenfor for å overføre installasjonens innstillinger før utrulling.
+
 Ved oppgradering av en eksisterende IIS-installasjon, følg [oppgraderingsveiledningen](doc.md#oppgradering-av-en-eksisterende-installasjon) for lokal logo, `Web.config` og tilbakeføring.
 
 - Verifiser HTTPS helt fram til IIS, at produksjonscookies får `Secure`, og at WCF-forbindelsene autentiserer tjenesten og beskytter trafikken. Kontroller aktivering, SMS og passordbytte med testkontoer mot et eget IDM-/AD-testmiljø.
