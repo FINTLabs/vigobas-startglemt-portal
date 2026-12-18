@@ -48,10 +48,12 @@ $stage = Join-Path $localDirectory ($stagePrefix + [Guid]::NewGuid().ToString('N
 $bin = Join-Path $stage 'bin'
 New-Item -ItemType Directory -Path $bin -Force | Out-Null
 
+# The script copies web content below. Skip the MSBuild target that stages _PublishedWebsites in OutDir.
 $buildArguments = @(
     $projectPath
     "/p:Configuration=$configuration"
     "/p:OutDir=$bin"
+    '/p:VSToolsPath='
     '/p:RoslynRegisterInConfig=false'
     '/p:RoslynCopyToOutDir=false'
     '/nologo'
@@ -79,7 +81,7 @@ if ($msbuild -and !$DotNetPath) {
     & $NuGetPath install Microsoft.NETFramework.ReferenceAssemblies.net481 -Version 1.0.3 -OutputDirectory $localDirectory -NonInteractive -Source https://api.nuget.org/v3/index.json
     if ($LASTEXITCODE) { throw 'Kunne ikke hente .NET Framework 4.8.1-referansene.' }
     $framework = Join-Path $localDirectory 'Microsoft.NETFramework.ReferenceAssemblies.net481.1.0.3\build'
-    & $DotNetPath msbuild @buildArguments '/p:VSToolsPath=' "/p:TargetFrameworkRootPath=$framework"
+    & $DotNetPath msbuild @buildArguments "/p:TargetFrameworkRootPath=$framework"
     if ($LASTEXITCODE) { throw 'MSBuild feilet. Bruk en .NET SDK eller oppgi banen til Riders dotnet.exe med -DotNetPath.' }
 }
 
