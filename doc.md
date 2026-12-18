@@ -2,10 +2,29 @@
 
 Start- og glemtportalen er en portal for aktivering av brukerkontoer, gjenoppretting av passord og utsending av brukernavn.
 
-Portalen er lagd ved hjelp av ASP.NET MVC 5, og benytter seg av en tjeneste, ActivationCodes (som er en del av Users i IDMServices).
+Portalen bruker ASP.NET MVC 5 og tjenestene ActivationCodes og Profiles i IDMServices.
+
+## Oppgradering av en eksisterende installasjon
+
+1. **Ta sikkerhetskopi før oppgradering.** Behold den eksisterende portal-mappen, inkludert `Web.config`, eventuelle filer som konfigurasjonen peker til via `configSource` eller `file`, lokal logo, lokalt tilpassede filer og loggoppsettet. Noter fysisk sti, app-poolens identitet og HTTPS-bindingene i IIS. Bekreft at serveren kan kjøre .NET Framework 4.8.1.
+2. **Pakk ut den nye Release-pakken i en separat mappe.** Bruk den medfølgende `Web.config` som utgangspunkt. Sammenlign med den aktive konfigurasjonen og overfør lokale verdier etter tabellen. Ta med egne konfigurasjonsfiler som fortsatt brukes, og sørg for at eventuelle beskyttede konfigurasjonsseksjoner kan leses med app-poolens identitet på målserveren.
+3. **Kopier den lokale logoen** til `Content/images/company-logo.png` i den nye mappen. Portalen velger denne filen hvis den finnes. Ellers vises den medfølgende SVG-logoen. Det trengs ingen CSS-endring eller ny kompilering.
+4. **Test før du bytter fysisk sti i IIS.** Sjekk logo, norske tegn og loggskriving, og kjør aktivering, glemt passord og glemt brukernavn over HTTPS med testkontoer mot riktig IDM-miljø. Kontroller at IIS oppfatter forespørselen som HTTPS også hvis dere bruker en proxy. Test de stegene som er slått på for elever og ansatte.
+5. **Bytt fysisk sti i IIS og behold gammel mappe for tilbakeføring.** Brukere som er midt i aktivering eller passordgjenoppretting må starte flyten på nytt. Ved tilbakeføring peker du IIS tilbake på den gamle mappen med dens konfigurasjon. Passordendringer som allerede er gjort i AD består.
+
+| Lokalt oppsett | Slik overfører du det |
+| --- | --- |
+| `appSettings` | Overfør lokale verdier per nøkkel, blant annet `OrgName`, `UseCaptchaActivateUser`, `UseCaptchaForgottenUserName`, `UseCaptchaForgottenPassword`, `ShowAcceptImageUse`, `ShowAcceptRegulation`, `ShowPhoneVerification`, `ShowPersonalNumberVerification`, `ForgotPassShowPersNumField`, `ForgotPassShowPhoneNum` og `ForgotUsernameShowPersNumField`. |
+| `passwordValidation` | Overfør de lokale reglene med `name`, `regex`, `errorMessage` og `description`. Behold seksjonsdeklarasjonen fra den nye konfigurasjonen. Seksjonen må inneholde minst én gyldig regel. |
+| `system.serviceModel` | Bruk den aktive installasjonens adresse, binding, sikkerhetsinnstillinger og eventuelle tjenesteidentitet for både `IDMServices.ActivationCodes.IActivationCodes` og `IDMServices.Profiles.IProfiles`. Bytt ut eksemplene for disse kontraktene i den medfølgende konfigurasjonen med ett klientendepunkt per kontrakt. |
+| `system.web`, `runtime` og `system.codedom` | Behold de nye verdiene for 4.8.1, UTF-8, sikre cookies og assembly-bindinger. Overfør driftsinnstillinger installasjonen trenger, som en eksisterende `machineKey` der den brukes. Valider eventuelt tilpasset sesjonsoppsett i testmiljøet. |
+| Logging | Overfør ønsket mappe, loggnivå og rotasjon til den medfølgende `NLog.config`. Utelat den gamle `log4net`-seksjonen og deklarasjonen i `configSections`. Gi app-poolens identitet tilgang til loggmappen og oppdater eventuelle logginnsamlere. |
+| Egen CSS, egne PDF-er og IIS-regler | Flytt over lokale tilpasninger enkeltvis, og verifiser dem mot den nye versjonen. |
+
+Miljøspesifikke byggeprosesser kan fortsatt bruke egne `Web.*.config`-transformasjoner. Oppdater transformasjonene mot den nye malen, og kontroller det ferdig transformerte resultatet før publisering.
 
 #### Konfigurasjon
-For å kunne kjøre løsningen, må et endepunkt for tjenesten ActivationCodes (med tilhørende database) være tilgjengelig. Hvis denne kjører lokalt vil man typisk ha følgende konfigurasjon i Web.config:
+Portalen trenger et tilgjengelig endepunkt for både ActivationCodes og Profiles. Utdraget viser ActivationCodes-delen for en lokal tjeneste. Legg til tilsvarende binding og endepunkt for Profiles i de samme seksjonene.
 
 ```xml
 <system.serviceModel>
@@ -55,10 +74,6 @@ Alle endringer om farger og fonter kan gjøres via file style-settings.scss. Den
 
 @import url('https://fonts.googleapis.com/css?family=Roboto:100,100i,300,300i,400,400i,500,500i,700,700i,900,900i');
 @import url('https://fonts.googleapis.com/css?family=Roboto+Mono:100,300,400,500,700');
-
-// logo
-
-$logourl: "http://placehold.it/400x80/eeeeee/555555?text=LOGO";
 
 // font families
 
@@ -132,13 +147,9 @@ $breakpoint-lg: 1200px;
 
 ```
 
-#### LOGO
-
-Logo har et placeholderbilde som default. Når man endre urlen i variable $logourl vil denne erstatte placeholderen. Verdiene på variabelen må være en sti, som en ekstern lenke sånn som det vises her, eller "../images/logo.svg", feks.
-
-```
-$logourl: "http://placehold.it/400x80/eeeeee/555555?text=LOGO"; 
-```
-
 Etter å ha utført endringer må man kompilere scss-filene med feks web compiler dersom man ikke har en compiler installert fra før av. Feks kan man bruker https://marketplace.visualstudio.com/items?itemName=MadsKristensen.WebCompiler, men det finnes mange andre måter å gjøre det på, feks i kommandolinja.
+
+#### Logo
+
+For en installasjon med egen logo, legg PNG-filen i `Content/images/company-logo.png`. Portalen leser den fra installasjonsmappen. Den medfølgende `company-logo.svg` brukes når PNG-filen mangler.
 

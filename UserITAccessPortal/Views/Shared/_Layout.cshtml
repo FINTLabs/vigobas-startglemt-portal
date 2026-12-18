@@ -1,11 +1,24 @@
 ﻿<!DOCTYPE html>
+@{
+    const string customLogo = "~/Content/images/company-logo.png";
+    var logo = System.Web.Hosting.HostingEnvironment.VirtualPathProvider.FileExists(customLogo)
+        ? customLogo
+        : "~/Content/images/company-logo.svg";
+    var currentController = ViewContext.RouteData.Values["controller"] as string;
+    var navigation = new[]
+    {
+        new { Controller = "ActivateUser", Text = "Aktiver brukerkonto", Icon = "user" },
+        new { Controller = "ForgottenPassword", Text = "Glemt passord", Icon = "key" },
+        new { Controller = "ForgottenUsername", Text = "Glemt brukernavn", Icon = "info" }
+    };
+}
 <html>
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@ViewBag.Title</title>
 
-    @Styles.Render("~/Content/css")
+    @Styles.Render("~/Content/SCSS/bundle")
     @Scripts.Render("~/bundles/jquery")
     @Scripts.Render("~/bundles/bootstrap")
 </head>
@@ -14,19 +27,21 @@
 <header class="header">
     <div class="container-fluid">
         <div class="row">
-            <div class="col-lg-4 col-md-4 col-sm-5 col-xs-8">
+            <div class="col-lg-4 col-md-4 col-sm-5 col-8">
                 <div class="logo">
-                    <a class="logo__link" href="/">
-                        <div class="logo__image logo__image--county"></div>
+                    <a class="logo__link" href="@Url.Content("~/")">
+                        <img class="logo__image" src="@Url.Content(logo)" alt="Forsiden" />
                     </a>
                 </div>
             </div>
-            <div class="col-lg-8 col-md-8 col-sm-7 col-xs-4">
+            <div class="col-lg-8 col-md-8 col-sm-7 col-4">
                 <button class="navigation__icon"></button>
                 <nav class="navigation">
-                    <a class="navigation__link" href="@Url.Action("Index", "ActivateUser")">Aktiver brukerkonto</a>
-                    <a class="navigation__link" href="@Url.Action("Index", "ForgottenPassword")">Glemt passord</a>
-                    <a class="navigation__link" href="@Url.Action("Index", "ForgottenUsername")">Glemt brukernavn</a>
+                    @foreach (var item in navigation)
+                    {
+                        var current = string.Equals(currentController, item.Controller, StringComparison.OrdinalIgnoreCase) ? "location" : null;
+                        <a class="navigation__link" aria-current="@current" href="@Url.Action("Index", item.Controller)">@item.Text</a>
+                    }
                 </nav>
             </div>
         </div>
@@ -34,9 +49,11 @@
 </header>
     
     <nav class="mobile-menu">
-        <a class="mobile-menu__link mobile-menu__link--user" href="@Url.Action("Index", "ActivateUser")">Aktiver brukerkonto</a>
-        <a class="mobile-menu__link mobile-menu__link--key" href="@Url.Action("Index", "ForgottenPassword")">Glemt passord</a>
-        <a class="mobile-menu__link mobile-menu__link--info" href="@Url.Action("Index", "ForgottenUsername")">Glemt brukernavn</a>        
+        @foreach (var item in navigation)
+        {
+            var current = string.Equals(currentController, item.Controller, StringComparison.OrdinalIgnoreCase) ? "location" : null;
+            <a class="mobile-menu__link mobile-menu__link--@(item.Icon)" aria-current="@current" href="@Url.Action("Index", item.Controller)">@item.Text</a>
+        }
     </nav>
 
 <section class="content">
@@ -57,17 +74,6 @@
     @RenderSection("scripts", required: false)
 
     <script>
-        var path = window.location.pathname;
-        
-        $('.navigation__link').each(function () {
-            var hrefAttribute = $(this).attr('href');
-
-            if (path.indexOf(hrefAttribute) !== -1) {
-                $(this).addClass("navigation__link--selected");
-                $(this).siblings().removeClass("navigation__link--selected");
-            }
-        });
-
         $('.navigation__icon').click(function() {
             $('.mobile-menu').slideToggle();
         });

@@ -1,8 +1,5 @@
-﻿using System;
 using System.Collections.Generic;
 using System.Configuration;
-//using N-Log;
-using Vigo.Bas.ManagementAgent.Log;
 
 namespace VigoBAS_Start.Configuration
 {
@@ -61,7 +58,7 @@ namespace VigoBAS_Start.Configuration
 
     public class PasswordConfigurationHelper
     {
-        //private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
+        private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
 
         public static List<string> GetPasswordRules()
         {
@@ -78,10 +75,9 @@ namespace VigoBAS_Start.Configuration
                     rules.Add(rule.Description);
                 }
             }
-            catch (Exception e)
+            catch (ConfigurationErrorsException)
             {
-                //Logger.Error(e);
-                Logger.Log.Error(e);
+                Logger.Error("Kunne ikke lese passordreglene.");
                 return rules;
             }
             return rules;

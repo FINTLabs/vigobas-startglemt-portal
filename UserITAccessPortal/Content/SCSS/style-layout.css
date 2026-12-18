@@ -21,7 +21,7 @@
 
 .navigation__icon {
   background-color: transparent;
-  background-image: url("../Content/images/icon-menu.png");
+  background-image: url("../images/icon-menu.png");
   background-position: center center;
   background-repeat: no-repeat;
   border: none;
@@ -36,29 +36,25 @@
       display: block; } }
 
 .navigation__link {
-  border-bottom: 4px solid transparent;
+  border-bottom: 3px solid transparent;
+  border-radius: 4px 4px 0 0;
   color: #513f35;
   display: inline-block;
   font-size: 20px;
   font-weight: 300;
-  height: 40px;
-  line-height: 40px;
-  margin-left: 20px;
+  line-height: 1.4;
+  margin-left: 12px;
+  padding: 7px 8px 5px;
   text-decoration: none !important; }
 
-@media screen and (max-width: 992px) {
-  .navigation__link:hover {
-    background: #513f35;
-    border: 2px solid #513f35;
-    color: #fff;
-    display: inline;
-    font-size: 13px;
-    font-weight: 700;
-    margin: 0 5px;
-    padding: 7px; } }
+.navigation__link:hover,
+.navigation__link:focus-visible {
+  background-color: #d0eaed;
+  color: #085d67; }
 
-.navigation__link--selected {
-  color: #0b8797;
+.navigation__link[aria-current] {
+  border-bottom-color: #0b8797;
+  color: #085d67;
   font-weight: 700; }
 
 /*mobile menu*/
@@ -102,36 +98,33 @@
     border: 1px solid #513f35;
     color: #513f35; } }
 
+.mobile-menu__link[aria-current] {
+  text-decoration: underline !important;
+  text-underline-offset: 0.2em; }
+
 .mobile-menu__link--user {
-  background-image: url("../Content/images/icon-user.png"); }
+  background-image: url("../images/icon-user.png"); }
 
 .mobile-menu__link--key {
-  background-image: url("../Content/images/icon-key.png"); }
+  background-image: url("../images/icon-key.png"); }
 
 .mobile-menu__link--info {
-  background-image: url("../Content/images/icon-info.png"); }
+  background-image: url("../images/icon-info.png"); }
 
 .logo {
   font-family: "Roboto Mono", Consolas, monospace; }
 
 .logo__image {
-  background-image: url(https://placehold.it/300x80);
-  background-position: center center;
-  background-repeat: no-repeat;
-  background-size: cover;
-  border: 2px solid transparent;
+  display: block;
+  object-fit: contain;
+  object-position: left center;
   height: 100px;
-  margin: 0;
-  line-height: 100px;
   max-width: 100%;
   width: 300px; }
   @media screen and (max-width: 992px) {
     .logo__image {
       height: 59px;
       width: 220px; } }
-
-.logo__image--county {
-  background-image: url("../Content/images/company-logo.png"); }
 
 .content {
   padding: 25px;
@@ -200,27 +193,27 @@
       width: 36px; } }
 
 .tasks__icon--user {
-  background-image: url("../Content/images/icon-user.png");
-  background-image: url("../Content/images/icon-user.png"); }
+  background-image: url("../images/icon-user.png");
+  background-image: url("../images/icon-user.png"); }
 
 .tasks__icon--key {
-  background-image: url("../Content/images/icon-key.png");
-  background-image: url("../Content/images/icon-key.png"); }
+  background-image: url("../images/icon-key.png");
+  background-image: url("../images/icon-key.png"); }
 
 .tasks__icon--info {
-  background-image: url("../Content/images/icon-info.png");
-  background-image: url("../Content/images/icon-info.png"); }
+  background-image: url("../images/icon-info.png");
+  background-image: url("../images/icon-info.png"); }
 
 .tasks__link:hover .tasks__icon--user {
-  background-image: url("../Content/images/icon-user2.png");
+  background-image: url("../images/icon-user2.png");
   transition: all 0.4s; }
 
 .tasks__link:hover .tasks__icon--key {
-  background-image: url("../Content/images/icon-key2.png");
+  background-image: url("../images/icon-key2.png");
   transition: all 0.4s; }
 
 .tasks__link:hover .tasks__icon--info {
-  background-image: url("../Content/images/icon-info2.png");
+  background-image: url("../images/icon-info2.png");
   transition: all 0.4s; }
 
 .page {

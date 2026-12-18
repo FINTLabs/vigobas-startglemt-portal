@@ -1,0 +1,7 @@
+@model System.Web.Mvc.MvcHtmlString
+
+@using (Html.BeginForm("Index", "Home", FormMethod.Post, new { @class = "mt-3 text-center" }))
+{
+    @Model
+    <button type="submit" class="btn btn-outline-secondary">Avbryt</button>
+}
