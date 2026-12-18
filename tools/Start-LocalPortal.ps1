@@ -53,7 +53,7 @@ $buildArguments = @(
     $projectPath
     "/p:Configuration=$configuration"
     "/p:OutDir=$bin"
-    '/p:VSToolsPath='
+    '/p:SkipWebApplicationTargets=true'
     '/p:RoslynRegisterInConfig=false'
     '/p:RoslynCopyToOutDir=false'
     '/nologo'
